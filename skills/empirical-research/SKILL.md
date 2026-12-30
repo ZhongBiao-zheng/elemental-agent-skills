@@ -1,161 +1,55 @@
 ---
 name: empirical-research
-description: Evaluate a new ask, idea, feature, or change empirically — against the project's design principles and goals, with the cheapest check that could prove it wrong — before committing to build it. Use when someone proposes something new, when choosing between approaches, when a claim ("X is faster/better/users want Y") is asserted without evidence, or before any expensive or irreversible change.
+description: 动手做之前，用成本最低的检验判断一个新需求、想法或方案值不值得做，对照项目原则和目标给出唯一结论，记录写进 docs/research/。用户说"这个想法靠不靠谱""值不值得做""A 和 B 选哪个，测一下""先验证一下再做"，或要做不可逆、花钱、换依赖的改动，或有人说"X 更快 / 更好"却没有数据时用。只收集资料不下结论的调研走 deep-research；已经决定要做的直接写 plan。
 ---
 
-# Empirical Research
+# empirical-research — 先验证再做
 
-This is the skill that closes the loop. `design-principles` says how we
-decide, `project-goals` says what success looks like, and this skill tests
-new asks against both — with evidence, not vibes.
+先跑最可能推翻这个想法的那项检验，成本从低到高。
 
-The core discipline: **find the cheapest check that could prove the idea
-wrong, and run that first.** Not the check most likely to confirm it. Not a
-full build. The smallest experiment whose failure would kill or reshape the
-idea.
+## 先定投入
 
-## Inputs
+| 情况 | 做法 |
+|---|---|
+| 可逆，改动小 | 不走这套，直接做 |
+| 可逆，但方案有争议或说法没数据 | 只跑检验 1–2 级，记录写短 |
+| 不可逆、花钱、换依赖、改数据格式或对外接口 | 走全流程，动手前给用户看结论 |
 
-Before researching, load the project's `PRINCIPLES.md` and `GOALS.md`
-(see the `design-principles` and `project-goals` skills). If they don't
-exist, say so — research without them can still gather facts, but it cannot
-produce a verdict, only a summary. Offer to create them first.
+## 流程
 
-## Procedure
+1. **写成能被推翻的主张**：「做 X 会让 <指标> 从 a 到 b，<护栏> 不变差。」写不出来 → 先问用户想改善什么。
+2. **对照原则和目标**：读 `docs/principles.md`、`docs/goals.md`。明确违反原则 → 直接下结论，不做实验，「观察」写违反的依据。两个文件都没有 → 照用户原话的需求判断，「依据」写无，不为此现建文件。
+3. **选检验**，从最低一级能分出对错的开始：
+   1. 查现成的：文档、开源项目、已有数据和日志、`docs/research/` 旧记录
+   2. 测现状：在现有系统上跑一次，拿到基线
+   3. 做原型：只验证风险最大的假设，先定时间上限，代码放临时目录
+   4. 离线对比：同一批数据，新旧方案各跑一遍
+   5. 小范围试用
+4. **先写判定标准再看数据**：从 `assets/research.md` 建 `docs/research/YYYY-MM-DD <名称>.md`，填好主张、依据、判定标准。文件存盘之前不跑第 2 级以上的检验，只在对话里说标准不算。看到数据后不改标准；标准确实定错了，写明原因后重跑。
+5. **跑并记录**：写命令、数据、版本、日期，护栏指标一起报。观察和推断分开写。别人或子 agent 转述的结论自己复现一次，复现不了的标「未核实」。缺条件（没网、没权限、装不上依赖）→ 试一次就换低一级检验，把缺的条件写进「检验」，不全盘搜索替代品。
+6. **下结论**，四选一：
 
-### 1. Restate the ask as a falsifiable claim
+| 结论 | 条件 | 下一步 |
+|---|---|---|
+| 采纳 | 达到判定标准 | 写 `docs/plans/`，验收标准用同一个指标；不可逆的选型记入 `docs/decisions.md` |
+| 改后采纳 | 改掉一部分才成立 | 写明改了什么、哪条证据要求改，再同上 |
+| 不采纳 | 未达标准或违反原则 | 写明推翻它的事实，以及出现什么新情况才重新考虑 |
+| 待拍板 | 只剩审美、战略、风险偏好 | 带证据问用户一个具体问题；还能测的不许选这项 |
 
-Turn "we should add X" into "Adding X will improve <goal metric> by <amount>
-without breaking <guardrail>, and is consistent with <principles>."
+7. 跑检查（见文末）。
 
-If the proposer cannot say what would change and how we'd know, that is the
-first finding. Help them sharpen it before spending anything.
+用户只要求判断、或说不改代码 → 研究记录照写，给完结论停下，不接着实现。用户要求判断并实现 → 采纳后继续。
 
-### 2. Check against principles (desk check, minutes)
+证据和现有原则、目标矛盾 → 附记录提议修改，不自己改那两个文件。
 
-- Which principles does this ask touch? Does it violate any outright?
-- A clear principle violation is a fast **reject** or **adapt** — no
-  experiment needed. Record which principle decided it.
-- If it exposes a gap or conflict in the principles, note that; it may be
-  the principles that need to change, with this as evidence.
-
-### 3. Check against goals (desk check, minutes)
-
-- Which goal metric should move, by how much, measured how?
-- What is the current baseline? If unknown, measuring the baseline is step
-  one of the experiment.
-- Which guardrails are at risk?
-
-### 4. Design the cheapest falsifying check
-
-Pick the lowest rung that can actually discriminate:
-
-1. **Look it up** — docs, prior art, existing data, logs, analytics. Many
-   asks die here, cheaply and correctly.
-2. **Measure what exists** — run the benchmark/eval/query on the current
-   system. Establishes the baseline and often the answer.
-3. **Spike / prototype** — throwaway code in a branch or scratch dir that
-   tests the riskiest assumption only. Timebox it; write the timebox down.
-4. **Offline eval** — run the change against a fixed dataset/eval set and
-   compare to baseline, including guardrail metrics.
-5. **Shadow / canary** — run it for real on a slice, compare, roll back if
-   guardrails move.
-6. **Full build** — only after a cheaper rung has failed to kill it.
-
-State in advance: what result would make you adopt, adapt, or reject.
-Deciding the threshold after seeing the numbers is how confirmation bias
-gets in.
-
-### 5. Run it and record evidence
-
-- Record the method exactly (command, dataset, commit, date) so anyone can
-  reproduce the number.
-- Report guardrail metrics alongside the target metric, always.
-- Separate observation from interpretation: "p95 went 210ms → 160ms on the
-  fixture corpus" is observation; "users will feel it's faster" is a claim
-  that needs its own check.
-
-### 6. Verdict
-
-End every research pass with exactly one verdict. The note's `**Verdict:**`
-line holds that one word and nothing that names a second verdict: "reject
-this, but adapt it to…" is an **adapt**.
-
-- **Adopt** — evidence supports it; state the expected metric movement and
-  how it will be verified after shipping.
-- **Adapt** — the idea survives in modified form; state the modification and
-  what evidence forced it.
-- **Reject** — evidence or principles kill it; state the killing fact so the
-  idea doesn't return next quarter without new evidence.
-- **Ask** — the remaining unknown is a genuine human judgment call (taste,
-  strategy, risk appetite), not a fact an agent can measure. Present the
-  evidence and the specific question. Never use "ask" to dodge a measurable
-  question.
-
-### 7. Write it down
-
-Save a short research note (use `templates/research-note.md`, or
-`scripts/elemental.py research new "title" <project dir>` for one prefilled
-with the project's principles and goals) where the project keeps them:
-its existing `research/` or `docs/research/` directory, or `docs/research/`
-if it has neither. Cite every principle and goal the verdict answers to by
-ID (`P2`, `G1`), using IDs that existed before the task started. Future
-agents and humans
-must be able to find why something was or wasn't built. A verdict that lives
-only in chat history will be re-litigated.
-
-If the research shows a principle or goal is wrong, propose the amendment
-with the evidence attached. Do not edit those files unilaterally.
-
-## Scaling effort to stakes
-
-- **Reversible and cheap** (copy change, flag-flip, small refactor): rungs
-  1–2 and a one-paragraph note. Don't bureaucratize.
-- **Expensive or hard to reverse** (schema migration, public API, pricing,
-  dependency adoption): full procedure, pre-registered thresholds, guardrails
-  measured, note reviewed by a human before building.
-- When unsure which bucket: ask what it costs to undo. That number sets the
-  research budget.
-
-## Anti-patterns
-
-- **Research as advocacy:** gathering only supporting evidence for a decision
-  already made. If the verdict was fixed in advance, skip the theater.
-- **Benchmarking the wrong thing:** a beautiful measurement of a metric no
-  goal cares about.
-- **Prototype that becomes production:** the spike was timeboxed and
-  throwaway; if it wins, rebuild it properly under the principles.
-- **No baseline, big claims:** "40% faster" than what, measured how?
-- **Verdict without a note:** see step 7. Unrecorded research is a rumor.
-
-## The checker
-
-`install.sh` puts a copy of the checker next to this file, at
-`scripts/elemental.py`. Run it with the project directory as the argument:
+## 检查
 
 ```bash
-python3 <this skill's directory>/scripts/elemental.py check <project dir>
+python3 <本 skill 目录>/scripts/check.py <项目目录>
 ```
 
-It exits non-zero on structural errors. If the file is missing (the skill
-was copied by hand), say so in your reply and carry on; do not claim the
-check passed.
+有 ERROR 就改到通过。脚本不存在 → 在回复里说明没有检查，不声称通过。
 
-## Checklist (copy into your task list)
+## 回复要带
 
-- [ ] Ask restated as a falsifiable claim (metric, amount, guardrail, principles)
-- [ ] Principles desk-check done; violations named
-- [ ] Goals desk-check done; baseline known or measuring it is step one
-- [ ] Cheapest falsifying check chosen; adopt/reject thresholds set in advance
-- [ ] Evidence recorded with reproducible method; guardrails reported
-- [ ] Exactly one verdict: adopt / adapt / reject / ask
-- [ ] Research note written, citing P<n>/G<n> IDs
-- [ ] Ran `scripts/elemental.py check`; no errors (or said the checker is missing)
-
-## Required output
-
-The verdict comes first, then the evidence: "**Reject.** P2 forbids server
-access to contents, and profiling shows thumbnails are only 2.2s of the 8s
-problem anyway. Note: docs/research/2026-01-20-....md". A research summary
-with no verdict, or a verdict with no recorded evidence, has failed this
-skill — go back and finish it.
+结论放第一句，然后是关键数据和记录路径，例：「不采纳。缩略图只占 8 秒里的 2.2 秒，改服务端生成达不到 5 秒目标，还违反 P2。记录：docs/research/2026-01-20 服务端缩略图.md」

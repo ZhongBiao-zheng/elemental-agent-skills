@@ -1,131 +1,62 @@
 ---
 name: design-principles
-description: Establish, maintain, and apply a project's durable design principles — the small set of decision rules an agent uses to resolve tradeoffs without asking. Use when starting a project, when a decision keeps recurring, when two reasonable options conflict, or when the user says "what would we do here?" Also use before large refactors or architecture changes to check the change against the principles.
+description: 建立、使用和修订一个项目的取舍原则（docs/principles.md）：两个合理方案冲突时按哪条规则选，让 agent 不用反复问同一类问题。用户说"定一下项目原则""这种情况我们一般怎么选""为什么老问我这个"，或同一类取舍第二次出现、大改架构前要对照原则时用。界面视觉规范写 DESIGN.md，编码规则和踩坑写 LESSONS.md / docs/standards.md，都不走这里。
 ---
 
-# Design Principles
+# design-principles — 项目取舍原则
 
-Principles are the project's constitution: a short list of durable rules that
-decide tradeoffs when no spec covers the case. They are what let an agent work
-autonomously without re-asking the same class of question forever.
+原则 = 冲突时选哪边的规则：「A 和 B 冲突时选 A，因为 C」。否决不了任何方案的句子不是原则。
 
-A principle is not a value statement ("we care about quality"). A principle is
-a decision rule that picks a side: "When X conflicts with Y, we choose X,
-because Z." If a principle never rules anything out, it is decoration — delete
-it or sharpen it.
+## 先判断写在哪
 
-## Where principles live
+| 内容 | 位置 |
+|---|---|
+| 两个合理方案冲突时选哪边，会反复用到 | `docs/principles.md` |
+| 怎么避免再犯某个错 | `LESSONS.md`，晋升后进 `docs/standards.md` |
+| 一次性的不可逆选型 | `docs/decisions.md` |
+| 做到什么程度算成功 | `docs/goals.md`（`project-goals`） |
+| 所有项目都成立的规则 | 全局规则文件；项目里不重复，只写与全局不同的地方 |
 
-Keep them in one canonical file the whole project can point at, in this order
-of preference:
+## 建立
 
-1. `PRINCIPLES.md` at the repo root
-2. `docs/PRINCIPLES.md`
-3. A `## Principles` section in `AGENTS.md` / `CLAUDE.md` (only if the list is
-   short; head each principle `### P<n> — Name` there)
+触发：用户点名要建，或同一类取舍第二次出现。只是开工、还没有真实取舍 → 不建。
 
-One file, one source of truth. Skills, prompts, and docs link to it; they do
-not copy it. Copies drift.
+1. 找证据：读 `AGENTS.md`、`LESSONS.md`、`docs/decisions.md`、近期 plan 和提交，找已经做过两次以上的同类选择。
+2. 起草：从 `assets/principles.md` 起，有几条证据写几条，上限 7 条。每条写出一个会被它否决的合理方案，写不出就删。
+3. 确认：草稿和要用户拍板的取舍一次发完。问题给两个都说得通的选项，例：「首屏快 1 秒和离线可用冲突时，放弃哪个？」
+4. 用户同意后写入 `docs/principles.md`，并在 `AGENTS.md`「开工前读」加一行：`- 做取舍前读 docs/principles.md`。
+5. 跑检查（见文末）。
 
-## Creating principles from scratch
+用户没确认的草稿只留在对话里，不写进文件。
 
-Do not invent principles in a vacuum. Mine them from evidence, then confirm
-with the human:
+## 使用
 
-1. **Read the project first.** README, recent commits/PRs, issues, existing
-   docs, the code's actual shape. Note decisions that were made repeatedly.
-2. **Interview for tradeoffs, not values.** Ask questions with two defensible
-   answers, e.g.:
-   - "Speed of shipping vs. correctness under edge cases — which loses?"
-   - "One flexible abstraction vs. three concrete copies — which do we prefer?"
-   - "Optimize for the maintainer reading this in a year, or for the user today?"
-   - "What would make you reject an otherwise-working PR?"
-   - "What have we already decided three times that we keep re-deciding?"
-3. **Draft 5–9 principles.** Fewer than 5 rarely covers the real tradeoffs;
-   more than 9 means nobody (human or agent) will hold them all in mind.
-   Each principle gets: a stable ID and name, the rule, the tradeoff it
-   resolves, and one concrete example of it deciding something.
-4. **Stress-test each one.** For every principle, name a plausible proposal it
-   would reject. If you cannot, rewrite it until you can.
-5. **Get explicit sign-off.** Principles encode the human's judgment. Present
-   the draft, let them edit, then write the file. Never silently install your
-   own taste as project law.
+1. 提方案之前读 `docs/principles.md`。文件不存在 → 按全局规则判断，不为这一次决定现建。
+2. 挑出真正影响这次选择的 1–3 条，写明每条指向哪个选项。
+3. 有明确指向 → 直接做，不再请用户确认。
+4. 两条冲突 → 排在前面的优先，在回复里说明冲突。
+5. 没有原则覆盖：
+   - 可逆 → 自己选，标 `⚠️ 假设：…` 继续。
+   - 不可逆、审美、价值判断 → 停下来问。
+   - 同类情况第二次出现 → 提议新增一条。
 
-Use `templates/PRINCIPLES.md` as the starting shape.
+原则不能代替授权：删除、发布、花钱、对外发送这类操作，仍按原有规则请用户确认。
 
-## Applying principles to a decision
+## 修订
 
-When a task involves a tradeoff:
+- 只有用户能批准新增、修改、停用。agent 提修改时附证据：哪次决定、`docs/research/` 哪份记录。
+- 判断不准就改原句，不在旁边加一条相反的。
+- 编号不改、不复用。停用的移到「已停用」，写成 `- P3：停用原因`。
+- 修改经过看 git log，文件里不写变更记录。
 
-1. Load `PRINCIPLES.md` before proposing options, not after.
-2. Name the principles that actually bear on this decision — usually 1–3.
-   Citing all of them is citing none of them.
-3. For each, state the specific choice it pushes toward and why.
-4. If principles conflict with each other, say so explicitly, apply the
-   higher-ranked one (order in the file = priority), and flag the tension for
-   the human. Recurring conflicts mean a principle needs revising.
-5. If no principle covers the case, that is a gap: make the call, note it as
-   a candidate principle, and surface it at the end of the task.
-
-## Maintaining principles
-
-Principles are durable, not frozen.
-
-- **Amend, don't accumulate.** When a principle stops deciding well, revise
-  its wording or retire it; do not add a competing principle next to it.
-- **Record why.** Every change gets a one-line note in the file's changelog:
-  date, what changed, what evidence prompted it.
-- **Evidence beats preference.** If `empirical-research` results repeatedly
-  contradict a principle, the principle is wrong — propose the amendment with
-  the evidence attached.
-- **Human approves changes.** An agent may propose principle edits; it does
-  not merge them unilaterally. This is the one file where autonomy stops.
-
-## Stable IDs
-
-Head every principle `## P<n> — Name`. An ID never changes and is never
-reused, even after the principle is retired. Decisions and research notes
-cite principles by ID, and the checker rejects a citation to an ID that is
-not in the file, so a principle named after the decision was made does not
-pass.
-
-## Anti-patterns
-
-- **Aspirational mush:** "Build delightful experiences." Decides nothing.
-- **Process in disguise:** "Always write tests first." That is a workflow
-  rule; it belongs in AGENTS.md, not here. Principles decide *what*, process
-  decides *how*.
-- **One principle per incident:** a list of 40 rules is a changelog, not a
-  constitution. Generalize or drop.
-- **Silent drift:** code that violates a principle without anyone updating
-  either. Either the code is wrong or the principle is; resolve it openly.
-
-## The checker
-
-`install.sh` puts a copy of the checker next to this file, at
-`scripts/elemental.py`. Run it with the project directory as the argument:
+## 检查
 
 ```bash
-python3 <this skill's directory>/scripts/elemental.py check <project dir>
+python3 <本 skill 目录>/scripts/check.py <项目目录>
 ```
 
-It exits non-zero on structural errors. If the file is missing (the skill
-was copied by hand), say so in your reply and carry on; do not claim the
-check passed.
+有 ERROR 就改到通过。脚本不存在 → 在回复里说明没有检查，不声称通过。
 
-## Checklist (copy into your task list)
+## 回复要带
 
-- [ ] Loaded PRINCIPLES.md (or confirmed it doesn't exist yet)
-- [ ] Named the 1–3 principles that bear on this decision
-- [ ] Stated the specific choice each one pushes toward
-- [ ] Flagged any principle conflict or gap instead of papering over it
-- [ ] If principles were created/changed: human sign-off obtained
-- [ ] Ran `scripts/elemental.py check`; no errors (or said the checker is missing)
-
-## Required output
-
-End any task that used this skill by naming, in your reply, each principle
-that shaped a decision and the choice it changed — only principles you
-actually read this session. If none applied, say so; that is a gap worth
-recording. Cite each one by ID (`P2`). A reply that cites principles as
-decoration has failed this skill.
+影响了选择的原则编号和它改变了什么，例：「按 P2（数据留在本机）选 SQLite，放弃云端同步。」没有原则起作用就不提。

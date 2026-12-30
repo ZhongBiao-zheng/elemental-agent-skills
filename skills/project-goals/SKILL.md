@@ -1,120 +1,55 @@
 ---
 name: project-goals
-description: Define and maintain how a project's success is measured — overall and per subsystem — as concrete metrics with baselines, targets, and guardrails. Use when starting a project, when "is this good enough?" has no answer, before optimizing anything, or when a change needs a success criterion to be judged against.
+description: 定义和维护一个项目及其子系统的成功标准（docs/goals.md）：指标、基线、目标、护栏指标、测法。用户说"这个项目怎么算成功""做到什么程度算好""定几个指标""这次优化有没有效果"，或要开始优化但没有基线、改动缺少验收数字时用。单个功能的验收写在 plan 的 WHEN / THEN 里，不走这里。
 ---
 
-# Project Goals
+# project-goals — 项目成功标准
 
-Principles say how to decide. Goals say whether it worked. A goal without a
-measurement is a wish; a measurement without a baseline is a number looking
-for meaning.
+目标 = 指标 + 基线 + 目标值 + 护栏指标 + 测法，五项齐了才能拿来判断工作。护栏指标是追目标时不能变差的那个数。
 
-Every goal in this skill has four parts: **metric, baseline, target, and
-guardrail**. If any part is missing, the goal is not ready to judge work by.
+## 先判断要不要写
 
-## Where goals live
+| 内容 | 位置 |
+|---|---|
+| 跨多个任务持续追的结果 | `docs/goals.md` |
+| 单个功能做没做对 | `docs/plans/` 里的验收标准（WHEN / THEN） |
+| 取舍时选哪边 | `docs/principles.md`（`design-principles`） |
 
-One canonical file, mirroring where principles live:
+## 建立
 
-1. `GOALS.md` at the repo root
-2. `docs/GOALS.md`
+触发：用户点名要建，或准备优化某个东西却说不出现在是多少。
 
-Structure it in two layers:
+1. 从使用者得到的结果出发：「10 秒内导完 10 MB 文件」是目标，「用 Redis」是方案。
+2. 找能拿到的数：测试、基准、日志、台账、使用次数、花费、耗时。优先选 agent 自己能重跑的。
+3. 测基线：写数值、日期、条件。现在测不了 → 写 `未测，<缺什么数据、怎么补>`。不估算，不编数。
+4. 起草：从 `assets/goals.md` 起，整个项目 1–3 条。子系统有自己的指标时才单列，加一行 `- **服务于：** G1` 指向上级目标。
+5. 目标值和护栏线请用户一次拍板。同意后写入 `docs/goals.md`，并在 `AGENTS.md`「开工前读」加一行：`- 做优化、定优先级前读 docs/goals.md`。
+6. 跑检查（见文末）。
 
-- **Project goals** — the 3–5 outcomes the whole project exists for. Head
-  each one `### G<n> — Name`. An ID never changes and is never reused;
-  research notes cite goals by ID and the checker rejects unknown IDs.
-- **Subsystem goals** — for each major subsystem, the metrics it owns. A
-  subsystem goal must trace up to a project goal; if it doesn't, either the
-  subsystem is unimportant or the project goals are incomplete.
+工作类项目同样适用，指标换成使用人数、使用频次、每件耗时、返工次数，测法写台账或统计口径。
 
-Use `templates/GOALS.md` as the starting shape.
+## 使用
 
-## Defining goals
+1. 动手前写明这次服务哪条目标，用同一测法测改动前的值。不服务任何目标 → 照实说，不硬挂。
+2. 改完用同一测法、同一条件再测。
+3. 护栏指标越线 → 不算完成，按 `docs/principles.md` 判断；原则没覆盖就交给用户。
+4. 波动大的指标至少测 3 次，报中位数和范围。
 
-1. **Start from the user outcome, not the implementation.** "Restore a photo
-   in under 5 seconds" is a goal. "Use Redis" is a decision. Decisions get
-   judged by goals, never the reverse.
-2. **Make every goal measurable by an agent.** Prefer metrics an agent can
-   check itself: test suites, benchmarks, eval sets, logs, analytics queries,
-   build times, bundle sizes. A goal only a human can eyeball will not be
-   checked at 2 a.m. by an autonomous run.
-3. **Record the baseline honestly.** Measure before setting the target. A
-   target set against an imagined baseline produces fake progress.
-4. **Set targets with a date or a milestone.** "p95 latency < 200ms" is a
-   standard; "p95 latency < 200ms by the v1 launch" is a goal. Standards are
-   fine too — label them as such.
-5. **Pair every target with a guardrail.** The metric that must not get worse
-   while chasing this one: accuracy vs. latency, conversion vs. refund rate,
-   speed of shipping vs. escaped defects. Unguarded metrics get gamed, by
-   humans and agents alike. "None" is not a guardrail; the checker treats
-   `none`, `N/A`, `TBD` and `...` in any field as missing.
-6. **Name the measurement method.** Exact command, query, or dashboard. "Check
-   performance" is not a method; "`npm run bench` on the fixture corpus" is.
+## 修订
 
-## Using goals to judge work
+- 用户批准：目标的增删、目标值、护栏线。
+- agent 可直接更新：重新测得的基线，附日期和条件。
+- 基线超过 90 天 → 用之前先重测。
+- 达成的移到「已达成」，写成 `- G2：日期，最终数值`，不删除。编号不改、不复用。
 
-- Before starting a change, state which goal(s) it serves and how success
-  will be measured. If it serves none, say so — it may still be worth doing
-  (cleanup, exploration), but label it honestly.
-- After the change, report the metric before/after using the named method.
-  "Should be faster" is not a result.
-- If a change improves its target metric but breaks a guardrail, it is not
-  done; it is a tradeoff to escalate, judged against `design-principles`.
-- When goals conflict, the ordering in `GOALS.md` is the priority. Flag
-  recurring conflicts for revision, same as principles.
-
-## Maintaining goals
-
-- **Review on a cadence** (per release or monthly): baselines move; a target
-  met long ago should be raised, retired, or converted to a standard.
-- **Retire achieved goals visibly.** Move them to a "met" section with the
-  date and final number. Quietly deleting them erases the evidence that the
-  system works.
-- **New subsystem = new goals section** before or alongside its first code,
-  not after it becomes load-bearing.
-- **Human approves changes** to project-level goals. Subsystem targets within
-  an agreed project goal can be tuned by the agent with the change logged.
-
-## Anti-patterns
-
-- **Vanity metrics:** stars, lines of code, test count without coverage of
-  what matters. If the number going up doesn't mean users are better off,
-  it is not a goal.
-- **Metric without method:** nobody can reproduce the number, so nobody
-  trusts it, so it decides nothing.
-- **All targets, no guardrails:** the fastest way to optimize a project into
-  a wall.
-- **Goals as documentation theater:** written once at kickoff, never read
-  again. If `empirical-research` verdicts don't cite goals, the goals file
-  is dead — fix the loop, not the file.
-
-## The checker
-
-`install.sh` puts a copy of the checker next to this file, at
-`scripts/elemental.py`. Run it with the project directory as the argument:
+## 检查
 
 ```bash
-python3 <this skill's directory>/scripts/elemental.py check <project dir>
+python3 <本 skill 目录>/scripts/check.py <项目目录>
 ```
 
-It exits non-zero on structural errors. If the file is missing (the skill
-was copied by hand), say so in your reply and carry on; do not claim the
-check passed.
+有 ERROR 就改到通过。脚本不存在 → 在回复里说明没有检查，不声称通过。
 
-## Checklist (copy into your task list)
+## 回复要带
 
-- [ ] Loaded GOALS.md (or confirmed it doesn't exist yet)
-- [ ] Stated which goal(s) this work serves, or labeled it honestly as serving none
-- [ ] Baseline measured (not imagined) before setting or judging a target
-- [ ] Guardrail named alongside every target metric
-- [ ] Measurement method is an exact command/query/dashboard
-- [ ] Ran `scripts/elemental.py check`; no missing fields, no stale baselines
-      (or said the checker is missing)
-
-## Required output
-
-Report results as before/after numbers from the named method, guardrail
-included: "restore p95 8.1s → 3.4s (guardrail: success rate 99.2% → 99.3%)".
-"Should be faster" or a target metric with no guardrail reading is not a
-result and must not be presented as one. Name the goal by ID (`G2`).
+目标编号、前后数值、护栏指标、测法，例：「G1 导入耗时 8.1 秒 → 3.4 秒（3 次中位数，`npm run bench:import`）；护栏：成功率 99.2% → 99.3%。」没测就写没测，不写"应该更快"。
